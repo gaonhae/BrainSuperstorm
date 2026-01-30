@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(flutter create:*)",
+      "Bash(where:*)",
+      "Bash(cmd.exe:*)",
+      "Bash(/c/Windows/System32/cmd.exe /c \"cd /d C:\\\\01_Coding\\\\01_OnGoing\\\\BrainSuperstorm && flutter create --org com.brainsuperstorm --project-name brain_superstorm .\")",
+      "Bash(export PATH=\"/c/Program Files/Git/cmd:$PATH\")",
+      "Bash(export PATH=\"/c/Windows/System32:/c/Program Files/Git/cmd:$PATH\")",
+      "Bash(flutter pub get:*)",
+      "Bash(flutter analyze:*)",
+      "Bash(flutter gen-l10n:*)",
+      "Bash(flutter:*)",
+      "Bash(dart run:*)"
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "@@locale": "ko",
+  "appTitle": "BrainSuperstorm",
+  "homeTab": "홈",
+  "archiveTab": "보관함",
+  "inputHint": "아이디어를 입력하세요...",
+  "connectButton": "연결",
+  "resultSectionHeader": "내 아이디어에 대한 결과: {content}",
+  "@resultSectionHeader": {
+    "placeholders": {
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "noMatchesMessage": "아직 비슷한 아이디어가 없습니다. 창의적인 아이디어를 떠올리셨네요!",
+  "linkAction": "연결",
+  "unlinkAction": "연결 해제",
+  "linkedToast": "아이디어가 연결되었습니다",
+  "unlinkedToast": "아이디어 연결이 해제되었습니다",
+  "deleteConfirmTitle": "아이디어 삭제",
+  "deleteConfirmMessage": "이 아이디어를 삭제하시겠습니까?",
+  "deleteConfirmYes": "삭제",
+  "deleteConfirmNo": "취소",
+  "offlineMessage": "오프라인 상태입니다. 아이디어 기록만 가능합니다.",
+  "errorSubmitFailed": "비슷한 아이디어 검색에 실패했습니다.",
+  "errorInputTooShort": "최소 2자 이상 입력해주세요.",
+  "errorInputTooLong": "최대 500자까지 입력 가능합니다.",
+  "errorWhitespaceOnly": "공백만으로는 아이디어를 등록할 수 없습니다.",
+  "errorSpecialCharOnly": "특수문자나 이모지만으로는 아이디어를 등록할 수 없습니다.",
+  "errorDuplicate": "이미 동일한 아이디어를 제출하셨습니다.",
+  "charCount": "{current}/{max}",
+  "@charCount": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "linkCount": "연결 {count}개",
+  "@linkCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loading": "로딩 중...",
+  "retry": "다시 시도",
+  "ideaDeletedMessage": "아이디어가 삭제되었습니다."
+}

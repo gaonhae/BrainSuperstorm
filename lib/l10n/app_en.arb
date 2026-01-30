@@ -1,0 +1,54 @@
+{
+  "@@locale": "en",
+  "appTitle": "BrainSuperstorm",
+  "homeTab": "Home",
+  "archiveTab": "Archive",
+  "inputHint": "Enter your idea...",
+  "connectButton": "Connect",
+  "resultSectionHeader": "Results for my idea: {content}",
+  "@resultSectionHeader": {
+    "placeholders": {
+      "content": {
+        "type": "String"
+      }
+    }
+  },
+  "noMatchesMessage": "No similar ideas exist yet. You've come up with a creative idea!",
+  "linkAction": "Link",
+  "unlinkAction": "Unlink",
+  "linkedToast": "Idea linked",
+  "unlinkedToast": "Idea unlinked",
+  "deleteConfirmTitle": "Delete Idea",
+  "deleteConfirmMessage": "Are you sure you want to delete this idea?",
+  "deleteConfirmYes": "Delete",
+  "deleteConfirmNo": "Cancel",
+  "offlineMessage": "You are offline. Only idea recording is available.",
+  "errorSubmitFailed": "Failed to search for similar ideas.",
+  "errorInputTooShort": "Please enter at least 2 characters.",
+  "errorInputTooLong": "Maximum 500 characters allowed.",
+  "errorWhitespaceOnly": "Ideas cannot be whitespace only.",
+  "errorSpecialCharOnly": "Ideas cannot be special characters or emojis only.",
+  "errorDuplicate": "You have already submitted this idea.",
+  "charCount": "{current}/{max}",
+  "@charCount": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "linkCount": "{count} links",
+  "@linkCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "loading": "Loading...",
+  "retry": "Retry",
+  "ideaDeletedMessage": "Idea deleted."
+}

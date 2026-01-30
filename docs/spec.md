@@ -1,167 +1,170 @@
 # BrainSuperstorm — Implementation Spec
 
-이 문서는 PRD.md / ARCHITECTURE.md에서 다루지 않은 구현 세부사항을 확정한 스펙 문서입니다.
+This document defines implementation details not covered in PRD.md or ARCHITECTURE.md.
 
 ---
 
 ## 1. UI/UX
 
-- **색상:** 메인 — 흰색, 서브 — 진한 남색. 그 외 디자인 요소는 구현 단계에서 자율 결정 후 추후 수정.
-- **디자인 시스템:** Material 3 (`useMaterial3: true`)
-- **홈 화면:** 입력 필드와 결과 리스트가 한 화면에 공존.
-- **내비게이션:** `BottomNavigationBar` — MVP에서는 Home, Archive 2개 탭만 구성.
-- **로딩 UI:** Skeleton 방식
-- **에러 메시지:** SnackBar
-- **앱 UI 언어:** 전체 한국어. 단, 다국어 지원(i18n) 구조를 적용하여 추후 확장 가능하게 구성.
-- **기능 구현 우선.** 비주얼 디테일은 MVP 이후 보완.
+- **Colors:** Primary — white, Secondary — dark navy. Other design elements to be decided during implementation and refined later.
+- **Design System:** Material 3 (`useMaterial3: true`)
+- **Home Screen:** Input field and result list coexist on a single screen.
+- **Navigation:** `BottomNavigationBar` — MVP includes only 2 tabs: Home and Archive.
+- **Loading UI:** Skeleton shimmer
+- **Error Messages:** SnackBar
+- **App UI Language:** Korean throughout. However, apply an i18n structure to enable future localization.
+- **Functionality first.** Visual polish deferred to post-MVP.
 
 ---
 
-## 2. 매칭 로직
+## 2. Matching Logic
 
-- **크로스 언어 매칭 허용.** `language_code`로 필터링하지 않음.
-- **동일 user_id의 과거 아이디어도 결과에 포함.** 단, **방금 제출한 아이디어 자체는 결과에서 제외.**
-- **결과가 5개 미만이면 존재하는 만큼만 노출.** 임계치(0.6)를 낮추지 않음.
-- 결과 캐싱 없음 — 매번 새로 매칭.
+- **Cross-language matching allowed.** No filtering by `language_code`.
+- **Past ideas from the same `user_id` are included in results.** However, **the just-submitted idea itself is excluded from results.**
+- **If fewer than 5 results exist, show as many as available.** Do not lower the threshold (0.6).
+- No result caching — re-match every time.
 
 ---
 
-## 3. Linking (피드백)
+## 3. Linking (Feedback)
 
-- **토글 가능.** 링크/언링크 모두 지원하며, 토글 시마다 DB에 즉시 반영.
-- **중복 링크 불가.** `idea_links` 테이블에 `(source_idea_id, target_idea_id)` unique constraint 적용.
-- **링크 후 UI:**
-  - 버튼 상태 변경 (링크됨/안됨 시각적 구분 — 버튼 색상 변경)
-  - Toast 메시지 표시
-- **이미 링크한 아이디어:** 버튼 색상을 달리하여 링크 상태를 표시.
+- **Toggleable.** Both link and unlink are supported; each toggle is immediately persisted to the DB.
+- **No duplicate links.** A `(source_idea_id, target_idea_id)` unique constraint is applied on the `idea_links` table.
+- **Post-link UI:**
+  - Button state change (visual distinction between linked/unlinked — button color change)
+  - Toast message display
+- **Already linked ideas:** Display link status by differentiating button color.
 
 ---
 
 ## 4. Archive
 
-- **정렬:** 최신순 (MVP). 추가 정렬 옵션은 MVP 이후.
-- **표시 범위:** 본인 아이디어만. 링크된 타인의 아이디어는 노출하지 않음.
-- **아이디어 탭 시:** 해당 아이디어의 매칭 결과를 다시 조회하여 표시.
-- **삭제 기능:** 지원. 삭제 전 **확인 다이얼로그** 표시.
-- **삭제 방식:** Soft delete — `ideas` 테이블에 `deleted_at` (nullable timestamp) 컬럼 추가. 삭제된 아이디어는 새로운 링크 생성 불가하지만, 기존에 이미 링크된 아이디어에서는 해당 아이디어 내용을 계속 조회 가능.
-- **페이지네이션:** 무한 스크롤.
+- **Sort order:** Most recent first (MVP). Additional sort options deferred to post-MVP.
+- **Display scope:** Only the user's own ideas. Linked ideas from other users are not shown.
+- **On idea tap:** Navigate to a new detail screen and re-fetch matching results via the `search-similar` Edge Function.
+- **Delete feature:** Supported. Show a **confirmation dialog** before deletion.
+- **Delete method:** Soft delete — add a `deleted_at` (nullable timestamp) column to the `ideas` table. Deleted ideas cannot receive new links, but their content remains viewable from previously existing links.
+- **Soft-deleted ideas are excluded from matching results.** Apply `deleted_at IS NULL` condition during similarity search.
+- **Pagination:** Infinite scroll.
 
 ---
 
-## 5. 입력 유효성 검증
+## 5. Input Validation
 
-| 규칙 | 처리 |
-|------|------|
-| 공백만으로 구성된 입력 | 거부 |
-| 줄바꿈 포함 | 허용 (멀티라인 입력 가능) |
-| 특수문자/이모지만으로 구성된 입력 | 거부 |
-| 중복 아이디어 | 거부 |
+| Rule | Handling |
+|------|----------|
+| Whitespace-only input | Reject |
+| Input containing line breaks | Allow (multiline input supported) |
+| Special characters/emoji-only input | Reject |
+| Duplicate idea | Reject |
 
-- **중복 판정 기준:** 공백과 특수문자를 모두 제거한 상태에서 두 문자열이 완전히 일치하면 중복.
-- 모든 유효성 검증은 **클라이언트(앱)에서 처리** — 통과하지 못하면 임베딩 API를 호출하지 않음.
-
----
-
-## 6. 보안 및 남용 방지
-
-- **Rate Limiting:** MVP에서 생략.
-- **콘텐츠 모더레이션:** MVP에서 생략.
+- **Duplicate detection criteria:** Two strings are considered duplicates if they are identical after removing all whitespace and special characters.
+- **Duplicate detection scope:** Only compared against ideas submitted in the current session. (Past ideas from Archive are not compared.)
+- All validation is performed **client-side (in the app)** — if validation fails, the embedding API is not called.
 
 ---
 
-## 7. 네트워크 및 오프라인 처리
+## 6. Security & Abuse Prevention
 
-- **오프라인 시:** SnackBar로 오프라인 상태 안내 + "아이디어의 기록만 가능합니다" 고지.
-- **오프라인 기록:** 로컬(SharedPreferences 등)에 임시 저장. 온라인 복귀 시 자동으로 Edge Function(`process-idea`)을 호출하여 DB에 저장 및 매칭 수행.
-- **API 호출 타임아웃:** 15초.
-- **Edge Function 재시도:** 최대 3회. 3회 모두 실패 시 SnackBar로 `"유사 아이디어 검색에 실패하였습니다."` 에러 표시.
+- **Rate Limiting:** Omitted for MVP.
+- **Content Moderation:** Omitted for MVP.
 
 ---
 
-## 8. 환경 설정 및 키 관리
+## 7. Network & Offline Handling
 
-- **주입 방식:** `--dart-define`으로 Supabase URL, Anon Key 등을 빌드 타임에 주입.
-- **환경 분리:** MVP에서는 단일 환경. 필요 시 추후 분리.
+- **When offline:** Show SnackBar notifying offline status + message: "Only idea recording is available."
+- **Offline recording:** Temporarily stored locally (SharedPreferences, etc.). Queue persists across app termination and restart.
+- **Sync on reconnection:** Queued ideas are **submitted sequentially in order** (calling Edge Function `process-idea`). No matching results are displayed after sync completes (background sync).
+- **API call timeout:** 15 seconds.
+- **Edge Function retry:** Up to 3 attempts. If all 3 fail, show SnackBar with error message: `"Failed to search for similar ideas."`.
+
+---
+
+## 8. Environment Configuration & Key Management
+
+- **Injection method:** Inject Supabase URL, Anon Key, etc. at build time via `--dart-define`.
+- **Environment separation:** Single environment for MVP. Separate later if needed.
 
 ---
 
 ## 9. Embedding
 
-- **차원:** `text-embedding-3-small` 기본 차원(1536) 그대로 사용.
-- **사전 필터링:** 빈 텍스트, 의미 없는 입력은 클라이언트에서 차단 → 임베딩 호출 자체를 하지 않음.
+- **Dimensions:** Use the default dimensions (1536) of `text-embedding-3-small` as-is.
+- **Pre-filtering:** Empty text and meaningless input are blocked client-side — the embedding call is not made at all.
 
 ---
 
-## 10. 라우팅
+## 10. Routing
 
-- **방식:** Navigator 2.0 + `go_router` 패키지.
-- **화면 전환 애니메이션:** Flutter 기본 애니메이션 사용.
-
----
-
-## 11. Flutter 프로젝트 설정
-
-- **앱 아이콘, 스플래시 스크린, minSdkVersion, 타겟 Flutter 버전:** MVP에서는 생략하거나, 필요 시 상황에 맞게 자율 결정.
+- **Method:** Navigator 2.0 + `go_router` package.
+- **Screen transition animations:** Use Flutter's default animations.
 
 ---
 
-## 12. Cold Start 시드 데이터
+## 11. Flutter Project Settings
 
-- **언어:** 한국어 + 영어 혼합.
-- **내용:** 한국 속담 50개 + 미국(영어) 속담 50개 = 총 100개.
-- **삽입 방식:** 반드시 **Edge Function(`process-idea`)을 호출**하여 삽입. 임베딩 값이 NULL인 상태로 DB에 올라가지 않도록 함.
-- **실행 방식:** Shell 스크립트. 각 시드 아이디어마다 랜덤 UUID를 `user_id`로 생성하여 호출.
+- **App icon, splash screen, minSdkVersion, target Flutter version:** Omitted or decided as needed for MVP.
 
 ---
 
-## 13. 테스트 전략
+## 12. Cold Start Seed Data
 
-- 구현 단계에서 자율 결정. Repository 인터페이스 기반 Mock 주입을 기본 방침으로 함.
-
----
-
-## 14. Edge Function 책임 범위
-
-Edge Function은 **2개**로 분리하며, 유사도 검색 쿼리는 공통 Deno 모듈로 공유.
-
-### `process-idea` (아이디어 제출)
-1. 텍스트 수신
-2. 언어 감지 (`language_code`)
-3. OpenAI 임베딩 생성
-4. **DB INSERT** (아이디어 저장)
-5. **pgvector 코사인 유사도 검색** (방금 제출한 아이디어 자체는 결과에서 제외)
-6. 매칭 결과를 JSON으로 앱에 반환 — 각 결과에 현재 사용자의 **링크 여부(`is_linked`)** 포함
-
-### `search-similar` (매칭 재조회 — Archive 등에서 사용)
-1. 기존 아이디어 ID + 요청 사용자의 `user_id` 수신
-2. DB에서 해당 아이디어의 임베딩 조회
-3. **pgvector 코사인 유사도 검색** (매칭 결과 조회)
-4. 매칭 결과를 JSON으로 앱에 반환 — 각 결과에 현재 사용자의 **링크 여부(`is_linked`)** 포함
-
-### 공통 모듈 (`_shared/`)
-- 유사도 검색 쿼리 로직을 공통 함수로 분리하여 두 Edge Function에서 import.
+- **Languages:** Korean + English mix.
+- **Content:** 50 Korean proverbs + 50 American (English) proverbs = 100 total.
+- **Insertion method:** Must be inserted by calling the **Edge Function (`process-idea`)**. Ensure no embeddings are NULL in the DB.
+- **Execution method:** Shell script. Each seed idea is submitted with a randomly generated UUID as `user_id`.
 
 ---
 
-## 15. 결과 카드 표시 정보
+## 13. Test Strategy
 
-각 매칭 결과 카드에 표시할 정보 3가지:
-1. **아이디어 텍스트** (content)
-2. **작성 일시** (created_at)
-3. **링크 수** (해당 아이디어가 받은 총 링크 횟수)
+- Decided during implementation. Default approach is mock injection based on Repository interfaces.
 
 ---
 
-## 16. 아이디어 제출 후 UI 동작
+## 14. Edge Function Responsibilities
 
-- 제출 후 **입력 필드 초기화** (텍스트 클리어).
-- 새 아이디어 제출 시 **이전 결과는 유지.** 새 결과가 기존 결과 위에 추가되는 형태.
-- **제출별 섹션 헤더로 구분.** 예: "내 아이디어: ○○○에 대한 결과" 형태로 각 제출 결과를 시각적으로 분리.
+Edge Functions are **split into 2**, with the similarity search query shared via a common Deno module.
+
+### `process-idea` (Idea Submission)
+1. Receive text
+2. Detect language (`language_code`)
+3. Generate OpenAI embedding
+4. **DB INSERT** (save idea)
+5. **pgvector cosine similarity search** (the just-submitted idea itself is excluded from results)
+6. Return matching results as JSON to the app — each result includes the current user's **link status (`is_linked`)**
+
+### `search-similar` (Re-fetch Matches — used by Archive, etc.)
+1. Receive existing idea ID + requesting user's `user_id`
+2. Fetch the idea's embedding from the DB
+3. **pgvector cosine similarity search** (fetch matching results)
+4. Return matching results as JSON to the app — each result includes the current user's **link status (`is_linked`)**
+
+### Shared Module (`_shared/`)
+- Extract the similarity search query logic into a shared function imported by both Edge Functions.
 
 ---
 
-## 17. pgvector 인덱스
+## 15. Result Card Display Information
 
-- **인덱스 타입:** IVFFlat
-- **대상 컬럼:** `ideas.embedding` (1536차원)
-- **유사도 연산:** 코사인 거리 (`<=>` 연산자)
+Each matching result card displays 3 pieces of information:
+1. **Idea text** (content)
+2. **Created at** (created_at)
+3. **Link count** (total number of links the idea has received)
+
+---
+
+## 16. Post-Submission UI Behavior
+
+- After submission, **clear the input field** (text reset).
+- When a new idea is submitted, **previous results are preserved.** New results are added above existing results.
+- **Separate by section header per submission.** e.g., "Results for my idea: OOO" format to visually separate each submission's results.
+
+---
+
+## 17. pgvector Index
+
+- **Index type:** IVFFlat
+- **Target column:** `ideas.embedding` (1536 dimensions)
+- **Similarity operator:** Cosine distance (`<=>` operator)
